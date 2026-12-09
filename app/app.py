@@ -13,6 +13,8 @@ import os
 
 import gradio as gr
 import langid
+from languages import language_name
+from theme import CSS_PATH, ENTITY_COLORS, build_theme
 
 from mner.infer import Tagger
 
@@ -25,7 +27,23 @@ EXAMPLES = [
     "Lars Løkke Rasmussen besøgte Aarhus Universitet i tirsdags.",
 ]
 LABEL_NAMES = {"PER": "Person", "ORG": "Organisation", "LOC": "Location"}
-COLORS = {"Person": "#f4a261", "Organisation": "#8ab17d", "Location": "#7fb7d9"}
+
+INTRO = """
+<header class="intro">
+  <h1>Multilingual named entity recognition</h1>
+  <p>Marks the people, organisations and places in a sentence. The model is XLM-RoBERTa trained on
+  gold Universal NER data in 8 languages. Other languages run zero-shot, with lower accuracy.
+  Per-language scores are in the report.</p>
+</header>
+"""
+CJK_NOTE = (
+    "Chinese and Japanese text is split per character, so entity boundaries there can be off by a character."
+)
+
+
+def _summary(lang_code: str, n_entities: int) -> str:
+    noun = "entity" if n_entities == 1 else "entities"
+    return f"{language_name(lang_code)} · {n_entities} {noun}"
 
 
 def build(tagger: Tagger) -> gr.Blocks:
@@ -43,23 +61,40 @@ def build(tagger: Tagger) -> gr.Blocks:
         if cursor < len(text):
             highlighted.append((text[cursor:], None))
         lang, _ = langid.classify(text)
-        table = [[e.text, LABEL_NAMES[e.type], e.start, e.end] for e in entities]
-        return highlighted, f"Detected language: **{lang}** · {len(entities)} entities", table
+        table = [[e.text, LABEL_NAMES[e.type], f"{e.start}–{e.end}"] for e in entities]
+        return highlighted, _summary(lang, len(entities)), table
 
     with gr.Blocks(title="Multilingual NER") as demo:
-        gr.Markdown(
-            "## Multilingual named entity recognition\n"
-            "Finds **people**, **organisations** and **locations** in text in any language the "
-            "underlying encoder was pretrained on. Accuracy varies by language: see the report."
-        )
-        text = gr.Textbox(label="Text", lines=4, placeholder="Type or paste a sentence…")
-        button = gr.Button("Find entities", variant="primary")
-        lang = gr.Markdown()
-        out = gr.HighlightedText(label="Entities", color_map=COLORS, show_legend=True)
-        table = gr.Dataframe(headers=["Entity", "Type", "Start", "End"], label="Spans", wrap=True)
-        gr.Examples(EXAMPLES, inputs=text)
-        button.click(analyse, text, [out, lang, table])
-        text.submit(analyse, text, [out, lang, table])
+        with gr.Column(elem_id="page"):
+            gr.HTML(INTRO)
+            with gr.Row(equal_height=False, elem_id="workspace"):
+                with gr.Column(scale=5, min_width=320):
+                    text = gr.Textbox(
+                        value=EXAMPLES[0], label="Text", lines=5, max_lines=12, placeholder="Paste a sentence"
+                    )
+                    button = gr.Button("Find entities", variant="primary")
+                    gr.Examples(EXAMPLES, inputs=text, label="Examples")
+                with gr.Column(scale=7, min_width=360):
+                    summary = gr.Markdown(elem_id="summary")
+                    out = gr.HighlightedText(
+                        label="Annotated text",
+                        color_map=ENTITY_COLORS,
+                        show_legend=True,
+                        combine_adjacent=False,
+                        elem_id="annotated",
+                    )
+                    table = gr.Dataframe(
+                        headers=["Entity", "Type", "Characters"],
+                        label="Entities",
+                        interactive=False,
+                        wrap=True,
+                        elem_id="spans",
+                    )
+                    gr.Markdown(CJK_NOTE, elem_classes="note")
+        outputs = [out, summary, table]
+        button.click(analyse, text, outputs)
+        text.submit(analyse, text, outputs)
+        demo.load(analyse, text, outputs)
     return demo
 
 
@@ -70,7 +105,12 @@ def main() -> None:
     args = p.parse_args()
     if not args.model:
         p.error("pass --model or set MNER_MODEL")
-    build(Tagger(args.model)).launch(server_name="127.0.0.1", server_port=args.port)
+    build(Tagger(args.model)).launch(
+        server_name="127.0.0.1",
+        server_port=args.port,
+        theme=build_theme(),
+        css=CSS_PATH.read_text(encoding="utf-8"),
+    )
 
 
 if __name__ == "__main__":
