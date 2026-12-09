@@ -1,0 +1,18 @@
+name: smoke
+model: hf-internal-testing/tiny-xlm-roberta
+train:
+- uner:en_ewt
+dev:
+- uner:en_ewt
+test:
+- uner:en_ewt
+- uner:de_pud
+- uner:zh_pud
+train_limit: 64
+dev_limit: 32
+test_limit: 32
+epochs: 1
+batch_size: 8
+eval_batch_size: 16
+max_length: 48
+notes: Pipeline check on a tiny random model. Scores are meaningless.

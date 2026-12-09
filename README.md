@@ -1,47 +1,89 @@
-# Hindi Named Entity Recognition
+# Multilingual Named Entity Recognition
 
-Fine-tuning multilingual BERT (`bert-base-multilingual-cased`) on the Hindi split of [WikiAnn](https://huggingface.co/datasets/unimelb-nlp/wikiann) (`hi`) to tag Person (`PER`), Organisation (`ORG`), and Location (`LOC`) spans in Devanagari text using IOB2 labels.
+Find the **people, organisations and places** mentioned in text written in a dozen languages, and
+measure honestly how well that works in each one.
 
-![Training loss and validation token accuracy across 10 epochs](docs/training-curves.png)
+The project asks one main question: **if a model only ever sees labelled English, how well does it
+find names in Danish, Russian, Chinese or Tagalog?** This is *zero-shot cross-lingual transfer*. It
+matters because labelled data is expensive and most languages have very little of it.
 
-## Test-Split Results
+> **Version history.** This began as a college project: fine-tuning multilingual BERT on Hindi
+> WikiAnn (entity F1 0.913). That notebook is preserved under the
+> [`v1-college`](../../tree/v1-college) tag. Version 2 is a rebuild from scratch that widens the
+> scope, adds proper baselines and evaluation, and reproduces the original Hindi setup as one
+> experiment among many.
 
-Evaluated once on the WikiAnn Hindi **test** split using entity-level `seqeval` after 10 training epochs (3,130 steps):
+> **Status:** code, tests and pipeline are complete and verified end to end on a tiny model. The
+> full training runs (Colab GPU) have not been run yet, so this README has **no results yet**.
+> Every number added later will trace to a committed `results/<run>/metrics.json`.
 
-| Entity Class | Precision | Recall | F1 | Support |
-|---|---|---|---|---|
-| Person (`PER`) | 0.918 | 0.954 | 0.935 | 1,481 |
-| Location (`LOC`) | 0.915 | 0.889 | 0.902 | 1,195 |
-| Organisation (`ORG`) | 0.878 | 0.905 | 0.891 | 986 |
-| **Overall Entity** | **0.906** | **0.919** | **0.913** | **3,662** |
+## What's measured
 
-Token-level accuracy on the test split: **0.949** (`94.9%`).
+| Experiment | Train on | Test on | Question |
+|---|---|---|---|
+| `uner_en_{mbert, xlmr-base, xlmr-large}` | English (UNER EWT) | 18 UNER test sets, 12 languages | How far does English-only training transfer, and does a bigger or better-pretrained encoder transfer further? |
+| `uner_multi_xlmr-base` | 8 languages pooled | same 18 test sets | How much does a little in-language data help, including for languages still unseen? |
+| `wikiann_en_{mbert, xlmr-base}` | English WikiAnn | WikiAnn in 16 languages, incl. Arabic, Hindi, Japanese, Swahili | Breadth: does the pattern hold for distant scripts? |
+| `wikiann_hi_{mbert, xlmr-base}` | Hindi WikiAnn | Hindi WikiAnn | The original v1 setup, re-run properly, as an in-language reference point. |
 
-## Training Configuration
+Every base-size experiment runs with **3 seeds** and is reported as mean ± standard deviation.
 
-| Parameter | Setting |
-|---|---|
-| Base Checkpoint | `bert-base-multilingual-cased` (`AutoModelForTokenClassification`) |
-| Label Scheme | 7 IOB2 tags (`O`, `B-PER`, `I-PER`, `B-ORG`, `I-ORG`, `B-LOC`, `I-LOC`) |
-| Subword Alignment | Word tags propagated across WordPiece sub-tokens via `word_ids()`, masking special tokens with `-100` |
-| Optimizer & Schedule | Hugging Face `Trainer` (`learning_rate=2e-5`, `batch_size=16`, `weight_decay=0.01`, `epochs=10`, final train loss `0.125`) |
+**Datasets**
+- [Universal NER v1](https://www.universalner.org/) (Mayhew et al., NAACL 2024): *gold*,
+  human-annotated PER/ORG/LOC on Universal Dependencies text. CC BY-SA 4.0. This is the main
+  benchmark.
+- [WikiAnn](https://huggingface.co/datasets/unimelb-nlp/wikiann) (Pan et al., 2017): *silver*
+  labels generated automatically from Wikipedia links. Noisier, so it's used only for language
+  breadth, and its numbers are never compared directly with UNER's.
 
-## Inference Example
+## How it works
 
-From Cell 18 (`get_entities`) on raw Devanagari input (`"राहुल गांधी ने दिल्ली में एक रैली को संबोधित किया।"`):
+1. **Data.** UNER is read straight from its official `.iob2` files (the Hugging Face loader for
+   it no longer runs on current `datasets`). Both corpora are mapped onto one 7-tag IOB2 label set.
+2. **Subword alignment.** Corpora label *words*, but the model sees *subwords*. The first subword
+   of each word carries the label, and the rest are ignored by the loss. Words cut off by the
+   length limit are predicted as `O` and still scored, so truncation can't hide errors.
+3. **Training.** Hugging Face `Trainer`, linear warm-up and decay, and mixed precision. The best
+   epoch is chosen on the **dev** split only. Test sets are touched once, at the end.
+4. **Scoring.** Entity-level strict F1 (`seqeval`, IOB2 scheme): an entity counts only if its
+   type and both boundaries are exactly right.
+5. **Error analysis.** Every gold entity a model gets wrong is bucketed as *wrong type*, *wrong
+   boundary* or *missed*, and unmatched predictions as *spurious*, per language. A second table
+   measures how finely the tokenizer chops each language's words, to test whether heavy
+   fragmentation predicts poor transfer.
 
-```text
-राहुल : B-PER
-गांधी : I-PER
-दिल्ली : B-LOC
+## Repository layout
+
+```
+src/mner/        library: data loaders, alignment, training, evaluation, analysis, inference
+configs/         one YAML per experiment (smoke.yaml is a 1-minute pipeline check)
+tests/           pytest: parsing, label repair, alignment, scoring, error buckets, word splitting
+notebooks/       Colab launcher (generated by build_colab_notebook.py)
+app/             Gradio demo
+results/         small per-run result files (metrics, configs, analysis tables) — added after training
+docs/REPORT.md   write-up: results, figures, what worked and what didn't
 ```
 
-## Setup and Usage
-
-Executed originally on a Kaggle GPU runtime (`hindi ner nlp project.ipynb`):
+## Running it
 
 ```bash
-pip install torch datasets transformers tokenizers seqeval scikit-learn seaborn matplotlib "ipywidgets>=8,<9"
+uv venv && uv pip install -e ".[dev,demo]"
+pytest                                            # 37 tests, CPU-only
+mner-train --config configs/smoke.yaml            # end-to-end check on a tiny model (~1 min)
+mner-train --config configs/uner_en_xlmr-base.yaml --seed 42 --seed 43 --seed 44   # needs a GPU
+mner-analyze --run runs/uner_en_xlmr-base__seed42 # error types + fragmentation tables
+mner-report --runs results --out docs             # tables and figures for the report
+python app/app.py --model runs/uner_multi_xlmr-base__seed42/model   # local demo
 ```
 
-Note: Newer `datasets` releases removed `datasets.load_metric`. When running on a modern environment, install `evaluate` and replace `load_metric("seqeval")` with `evaluate.load("seqeval")`.
+Full training runs go through [`notebooks/colab_train.ipynb`](notebooks/colab_train.ipynb). It
+writes everything to Google Drive, skips runs that already finished, and ends by downloading a
+small `results_bundle.zip` to unpack into this repo.
+
+## Limitations
+
+- Three entity types only (PER/ORG/LOC). UNER and WikiAnn share no finer-grained types.
+- The demo splits text into words with a simple script-aware rule. Chinese and Japanese are split
+  per character (matching WikiAnn), not into real words.
+- WikiAnn labels are machine-generated. A drop on WikiAnn can be label noise as well as model
+  error.

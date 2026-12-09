@@ -1,0 +1,25 @@
+name: wikiann_en_mbert
+model: google-bert/bert-base-multilingual-cased
+train:
+- wikiann:en
+dev:
+- wikiann:en
+test:
+- wikiann:en
+- wikiann:de
+- wikiann:es
+- wikiann:fr
+- wikiann:ru
+- wikiann:ar
+- wikiann:he
+- wikiann:tr
+- wikiann:fi
+- wikiann:el
+- wikiann:sw
+- wikiann:id
+- wikiann:zh
+- wikiann:ja
+- wikiann:ko
+- wikiann:hi
+epochs: 3
+notes: Zero-shot transfer from English WikiAnn to 15 other languages (silver labels).

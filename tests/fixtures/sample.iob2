@@ -1,0 +1,18 @@
+# newdoc id = doc1
+# sent_id = s1
+# text = Barack Obama visited Paris .
+1	Barack	B-PER	-	ann1
+2	Obama	I-PER	-	ann1
+3	visited	O	-	-
+4	Paris	B-LOC	-	ann1
+5	.	O	-	-
+
+# sent_id = s2
+# text = The UN met in del Rio
+1	The	O	-	-
+2	UN	B-ORG	-	ann2
+3	met	B-OTH	-	ann2
+4-5	in	O	-	-
+4	in	O	-	-
+5	del	B-O	-	-
+6	Rio	B-LOC	-	ann2

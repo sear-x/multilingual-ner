@@ -1,0 +1,34 @@
+name: uner_multi_xlmr-base
+model: FacebookAI/xlm-roberta-base
+train: &id001
+- uner:en_ewt
+- uner:da_ddt
+- uner:sv_talbanken
+- uner:pt_bosque
+- uner:hr_set
+- uner:sr_set
+- uner:sk_snk
+- uner:zh_gsd
+- uner:zh_gsdsimp
+dev: *id001
+test:
+- uner:en_ewt
+- uner:en_pud
+- uner:de_pud
+- uner:da_ddt
+- uner:sv_talbanken
+- uner:sv_pud
+- uner:pt_bosque
+- uner:pt_pud
+- uner:hr_set
+- uner:sr_set
+- uner:sk_snk
+- uner:ru_pud
+- uner:zh_gsd
+- uner:zh_gsdsimp
+- uner:zh_pud
+- uner:tl_trg
+- uner:tl_ugnayan
+- uner:ceb_gja
+epochs: 4
+notes: All UNER training sets pooled (8 languages). Test-only treebanks (de, ru, tl, ceb, *_pud) stay zero-shot.

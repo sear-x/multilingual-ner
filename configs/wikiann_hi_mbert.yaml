@@ -1,0 +1,10 @@
+name: wikiann_hi_mbert
+model: google-bert/bert-base-multilingual-cased
+train:
+- wikiann:hi
+dev:
+- wikiann:hi
+test:
+- wikiann:hi
+epochs: 10
+notes: 'In-language Hindi baseline: the setup of the original (v1) project, now with dev-based model selection.'

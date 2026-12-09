@@ -1,0 +1,10 @@
+name: wikiann_hi_xlmr-base
+model: FacebookAI/xlm-roberta-base
+train:
+- wikiann:hi
+dev:
+- wikiann:hi
+test:
+- wikiann:hi
+epochs: 10
+notes: 'In-language Hindi baseline: the setup of the original (v1) project, now with dev-based model selection.'
