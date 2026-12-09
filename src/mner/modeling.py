@@ -9,6 +9,9 @@ from mner.align import Encoded, encode_sentence, encode_words
 from mner.data.types import Sentence
 from mner.labels import ID2LABEL, LABEL2ID, LABELS
 
+# Saved in the model's config.json so prediction reads labels from the subword they were trained on.
+LABEL_SUBWORD_ATTR = "mner_label_subword"
+
 
 def load_tokenizer_and_model(name_or_path: str):
     tokenizer = AutoTokenizer.from_pretrained(name_or_path, use_fast=True)
@@ -21,8 +24,10 @@ def load_tokenizer_and_model(name_or_path: str):
 
 
 class EncodedDataset(torch.utils.data.Dataset):
-    def __init__(self, sentences: list[Sentence], tokenizer, max_length: int):
-        self.items: list[Encoded] = [encode_sentence(s, tokenizer, max_length) for s in sentences]
+    def __init__(self, sentences: list[Sentence], tokenizer, max_length: int, label_subword: str = "first"):
+        self.items: list[Encoded] = [
+            encode_sentence(s, tokenizer, max_length, label_subword) for s in sentences
+        ]
 
     def __len__(self) -> int:
         return len(self.items)
@@ -36,6 +41,11 @@ class EncodedDataset(torch.utils.data.Dataset):
         return sum(e.n_truncated_words for e in self.items)
 
 
+def label_subword_of(model) -> str:
+    """Which subword carries each word's label (``first`` for models saved before the option)."""
+    return getattr(model.config, LABEL_SUBWORD_ATTR, "first")
+
+
 def device_for(model) -> torch.device:
     return next(model.parameters()).device
 
@@ -47,7 +57,8 @@ def predict_words(
     """Predict one IOB2 tag per input word, for every sentence."""
     model.eval()
     device = device_for(model)
-    encoded = [encode_words(words, None, tokenizer, max_length) for words in sentences]
+    mode = label_subword_of(model)
+    encoded = [encode_words(words, None, tokenizer, max_length, mode) for words in sentences]
     # Batch similar lengths together: far less padding, same results.
     order = sorted(range(len(encoded)), key=lambda i: len(encoded[i].input_ids))
     results: list[list[str] | None] = [None] * len(encoded)
@@ -63,7 +74,5 @@ def predict_words(
         ).to(device)
         pred_ids = model(**batch).logits.argmax(-1).cpu().tolist()
         for row, i in enumerate(idx):
-            results[i] = [
-                ID2LABEL[pred_ids[row][pos]] if pos >= 0 else "O" for pos in encoded[i].first_subword
-            ]
+            results[i] = [ID2LABEL[pred_ids[row][pos]] if pos >= 0 else "O" for pos in encoded[i].label_pos]
     return results  # type: ignore[return-value]

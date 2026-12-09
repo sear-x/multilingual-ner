@@ -1,0 +1,26 @@
+name: wikiann_en_xlmr-base_skipmark
+model: FacebookAI/xlm-roberta-base
+train:
+- wikiann:en
+dev:
+- wikiann:en
+test:
+- wikiann:en
+- wikiann:de
+- wikiann:es
+- wikiann:fr
+- wikiann:ru
+- wikiann:ar
+- wikiann:he
+- wikiann:tr
+- wikiann:fi
+- wikiann:el
+- wikiann:sw
+- wikiann:id
+- wikiann:zh
+- wikiann:ja
+- wikiann:ko
+- wikiann:hi
+epochs: 3
+label_subword: skip_marker
+notes: Same as wikiann_en_xlmr-base, but a word whose first subword is a bare SentencePiece "▁" is labelled on its next subword.

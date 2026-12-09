@@ -33,7 +33,7 @@ from mner.data.registry import load_many
 from mner.evaluate import evaluate_specs
 from mner.labels import ID2LABEL, IGNORE_INDEX
 from mner.metrics import entity_scores
-from mner.modeling import EncodedDataset, load_tokenizer_and_model
+from mner.modeling import LABEL_SUBWORD_ATTR, EncodedDataset, load_tokenizer_and_model
 
 
 def _precision_flags(choice: str) -> dict:
@@ -80,8 +80,9 @@ def run(cfg: RunConfig, output_root: str | Path, keep_model: bool = True) -> dic
 
     train_sents = load_many(cfg.train, "train", limit=cfg.train_limit, seed=cfg.seed)
     dev_sents = load_many(cfg.dev, "dev", limit=cfg.dev_limit, seed=cfg.seed)
-    train_ds = EncodedDataset(train_sents, tokenizer, cfg.max_length)
-    dev_ds = EncodedDataset(dev_sents, tokenizer, cfg.max_length)
+    setattr(model.config, LABEL_SUBWORD_ATTR, cfg.label_subword)
+    train_ds = EncodedDataset(train_sents, tokenizer, cfg.max_length, cfg.label_subword)
+    dev_ds = EncodedDataset(dev_sents, tokenizer, cfg.max_length, cfg.label_subword)
     print(
         f"[{cfg.run_id}] {len(train_ds)} train / {len(dev_ds)} dev sentences; "
         f"{train_ds.n_truncated_words} train words lost to truncation"

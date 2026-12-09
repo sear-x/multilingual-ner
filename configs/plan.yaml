@@ -8,3 +8,7 @@
 - {config: wikiann_en_xlmr-base, seeds: [42, 43, 44], keep_model: false}
 - {config: wikiann_en_mbert, seeds: [42, 43, 44], keep_model: false}
 - {config: uner_en_xlmr-large, seeds: [42], keep_model: true}
+# Follow-up: label the first real subword instead of a bare SentencePiece "▁" (report §3.1).
+- {config: uner_en_xlmr-base_skipmark, seeds: [42, 43, 44], keep_model: true}
+- {config: wikiann_en_xlmr-base_skipmark, seeds: [42, 43, 44], keep_model: false}
+- {config: uner_en_xlmr-large_skipmark, seeds: [42], keep_model: true}

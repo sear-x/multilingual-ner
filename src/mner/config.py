@@ -30,6 +30,9 @@ class RunConfig:
     # "auto" uses bf16 on GPUs that support it, else fp16 on CUDA, else fp32.
     precision: str = "auto"
     seed: int = 42
+    # Which subword of a word carries its label: "first", or "skip_marker" to skip a bare
+    # SentencePiece "▁" token (see mner.align).
+    label_subword: str = "first"
     notes: str = ""
     extra: dict = field(default_factory=dict)
 
