@@ -1,0 +1,38 @@
+name: wikiann_en_xlmr-base
+model: FacebookAI/xlm-roberta-base
+train:
+- wikiann:en
+dev:
+- wikiann:en
+test:
+- wikiann:en
+- wikiann:de
+- wikiann:es
+- wikiann:fr
+- wikiann:ru
+- wikiann:ar
+- wikiann:he
+- wikiann:tr
+- wikiann:fi
+- wikiann:el
+- wikiann:sw
+- wikiann:id
+- wikiann:zh
+- wikiann:ja
+- wikiann:ko
+- wikiann:hi
+train_limit: null
+dev_limit: null
+test_limit: null
+epochs: 3
+learning_rate: 2.0e-05
+batch_size: 16
+grad_accum: 1
+eval_batch_size: 64
+max_length: 256
+warmup_ratio: 0.1
+weight_decay: 0.01
+precision: auto
+seed: 44
+notes: Zero-shot transfer from English WikiAnn to 15 other languages (silver labels).
+extra: {}

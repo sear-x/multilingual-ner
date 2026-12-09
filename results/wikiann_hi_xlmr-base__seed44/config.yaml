@@ -1,0 +1,24 @@
+name: wikiann_hi_xlmr-base
+model: FacebookAI/xlm-roberta-base
+train:
+- wikiann:hi
+dev:
+- wikiann:hi
+test:
+- wikiann:hi
+train_limit: null
+dev_limit: null
+test_limit: null
+epochs: 10
+learning_rate: 2.0e-05
+batch_size: 16
+grad_accum: 1
+eval_batch_size: 64
+max_length: 256
+warmup_ratio: 0.1
+weight_decay: 0.01
+precision: auto
+seed: 44
+notes: 'In-language Hindi baseline: the setup of the original (v1) project, now with
+  dev-based model selection.'
+extra: {}
