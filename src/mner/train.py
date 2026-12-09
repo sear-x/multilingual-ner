@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import platform
 import shutil
+import sys
 import time
 from pathlib import Path
 
@@ -104,6 +105,7 @@ def run(cfg: RunConfig, output_root: str | Path, keep_model: bool = True) -> dic
         greater_is_better=True,
         logging_steps=50,
         report_to="none",
+        disable_tqdm=not sys.stderr.isatty(),  # plain logs when written to a file
         seed=cfg.seed,
         data_seed=cfg.seed,
         dataloader_num_workers=2 if torch.cuda.is_available() else 0,

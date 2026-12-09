@@ -8,7 +8,8 @@ from mner.data.uner import parse_iob2
 from mner.labels import LABELS, normalize_tag, repair_iob2
 
 FIXTURE = Path(__file__).parent / "fixtures" / "sample.iob2"
-CONFIGS = sorted((Path(__file__).parents[1] / "configs").glob("*.yaml"))
+CONFIG_DIR = Path(__file__).parents[1] / "configs"
+CONFIGS = sorted(p for p in CONFIG_DIR.glob("*.yaml") if p.name != "plan.yaml")
 
 
 def test_label_space_is_iob2_over_three_types():
@@ -70,6 +71,17 @@ def test_every_config_loads_and_uses_valid_corpora(path):
         assert has_split(spec, "dev"), spec
     for spec in cfg.test:
         assert has_split(spec, "test"), spec
+
+
+def test_plan_references_existing_configs():
+    from mner.batch import load_plan
+
+    plan = load_plan(CONFIG_DIR / "plan.yaml")
+    names = {p.stem for p in CONFIGS}
+    for item in plan:
+        assert item["config"] in names, item["config"]
+        assert item["seeds"] and all(isinstance(s, int) for s in item["seeds"])
+    assert "smoke" not in {item["config"] for item in plan}
 
 
 def test_config_rejects_unknown_keys(tmp_path):

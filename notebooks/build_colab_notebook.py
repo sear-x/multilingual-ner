@@ -10,18 +10,6 @@ from pathlib import Path
 
 REPO = "sear-x/multilingual-ner"
 
-# (config, seeds, keep model weights for the first seed?)
-EXPERIMENTS = [
-    ("uner_en_xlmr-base", [42, 43, 44], True),
-    ("uner_en_mbert", [42, 43, 44], True),
-    ("uner_en_xlmr-large", [42], True),
-    ("uner_multi_xlmr-base", [42, 43, 44], True),
-    ("wikiann_en_xlmr-base", [42, 43, 44], False),
-    ("wikiann_en_mbert", [42, 43, 44], False),
-    ("wikiann_hi_mbert", [42, 43, 44], False),
-    ("wikiann_hi_xlmr-base", [42, 43, 44], False),
-]
-
 CELLS: list[tuple[str, str]] = [
     (
         "markdown",
@@ -71,41 +59,16 @@ if r.returncode != 0:   # never echo the command: it contains the token
 !pip install -q -e /content/repo""",
     ),
     (
-        "code",
-        "EXPERIMENTS = "
-        + json.dumps(EXPERIMENTS, indent=1).replace("true", "True").replace("false", "False")
-        + """
+        "markdown",
+        """## Run every experiment in `configs/plan.yaml`
 
-# Delete lines above (or comment them out) to run a subset.
-print(len(EXPERIMENTS), 'experiments')""",
+Finished runs are skipped. To run a subset, add `--only <config name>` (repeatable).
+Error analysis runs straight after each run that keeps its model.""",
     ),
     (
         "code",
-        """import os, subprocess
-
-def run_exists(name, seed):
-    return os.path.exists(f'{RUNS}/{name}__seed{seed}/metrics.json')
-
-os.chdir('/content/repo')
-for name, seeds, keep_first in EXPERIMENTS:
-    for i, seed in enumerate(seeds):
-        if run_exists(name, seed):
-            print(f'skip {name} seed {seed} (done)')
-            continue
-        cmd = ['mner-train', '--config', f'configs/{name}.yaml', '--seed', str(seed),
-               '--output-root', RUNS]
-        if not (keep_first and i == 0):
-            cmd.append('--no-save-model')
-        print('>>>', ' '.join(cmd))
-        subprocess.run(cmd, check=True)""",
-    ),
-    ("markdown", "## Error analysis (seed 42 runs that kept their model)"),
-    (
-        "code",
-        """import glob
-for run in sorted(glob.glob(f'{RUNS}/*__seed42')):
-    if os.path.exists(f'{run}/model') and not os.path.exists(f'{run}/errors.csv'):
-        subprocess.run(['mner-analyze', '--run', run], check=True)""",
+        """%cd /content/repo
+!mner-batch --output-root {RUNS} --analyze""",
     ),
     (
         "markdown",
@@ -116,7 +79,7 @@ predictions. Put the zip's `results/` folder into the repo and run `mner-report`
     ),
     (
         "code",
-        """import zipfile
+        """import glob, os, zipfile
 from google.colab import files
 bundle = f'{DRIVE}/results_bundle.zip'
 keep = ('metrics.json', 'config.yaml', 'errors.csv', 'fragmentation.csv')

@@ -1,0 +1,10 @@
+# The full set of experiments behind the report, in run order.
+# keep_model: save weights for the first seed (needed for error analysis and the demo).
+- {config: uner_en_xlmr-base, seeds: [42, 43, 44], keep_model: true}
+- {config: uner_en_mbert, seeds: [42, 43, 44], keep_model: true}
+- {config: uner_multi_xlmr-base, seeds: [42, 43, 44], keep_model: true}
+- {config: wikiann_hi_mbert, seeds: [42, 43, 44], keep_model: false}
+- {config: wikiann_hi_xlmr-base, seeds: [42, 43, 44], keep_model: false}
+- {config: wikiann_en_xlmr-base, seeds: [42, 43, 44], keep_model: false}
+- {config: wikiann_en_mbert, seeds: [42, 43, 44], keep_model: false}
+- {config: uner_en_xlmr-large, seeds: [42], keep_model: true}

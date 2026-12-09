@@ -30,6 +30,7 @@ mner-train = "mner.cli:train_main"
 mner-evaluate = "mner.cli:evaluate_main"
 mner-analyze = "mner.cli:analyze_main"
 mner-report = "mner.cli:report_main"
+mner-batch = "mner.batch:batch_main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/mner"]
