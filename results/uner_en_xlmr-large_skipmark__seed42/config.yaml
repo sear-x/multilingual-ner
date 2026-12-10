@@ -1,0 +1,42 @@
+name: uner_en_xlmr-large_skipmark
+model: FacebookAI/xlm-roberta-large
+train:
+- uner:en_ewt
+dev:
+- uner:en_ewt
+test:
+- uner:en_ewt
+- uner:en_pud
+- uner:de_pud
+- uner:da_ddt
+- uner:sv_talbanken
+- uner:sv_pud
+- uner:pt_bosque
+- uner:pt_pud
+- uner:hr_set
+- uner:sr_set
+- uner:sk_snk
+- uner:ru_pud
+- uner:zh_gsd
+- uner:zh_gsdsimp
+- uner:zh_pud
+- uner:tl_trg
+- uner:tl_ugnayan
+- uner:ceb_gja
+train_limit: null
+dev_limit: null
+test_limit: null
+epochs: 5
+learning_rate: 1.0e-05
+batch_size: 16
+grad_accum: 1
+eval_batch_size: 64
+max_length: 256
+warmup_ratio: 0.1
+weight_decay: 0.01
+precision: auto
+seed: 42
+label_subword: skip_marker
+notes: Same as uner_en_xlmr-large, but a word whose first subword is a bare SentencePiece
+  "▁" is labelled on its next subword.
+extra: {}

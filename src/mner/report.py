@@ -70,9 +70,9 @@ def plot_transfer(
     ax.set_ylabel("Entity F1 (strict)")
     ax.set_xlabel("")
     ax.set_ylim(0, 100)
-    ax.set_title(title, fontsize=10)
+    ax.set_title(title, fontsize=10, pad=24)
     ax.grid(axis="y", alpha=0.3)
-    ax.legend(fontsize=8, frameon=False)
+    ax.legend(fontsize=8, frameon=False, ncols=len(configs), loc="lower center", bbox_to_anchor=(0.5, 1.0))
     labels = [c.split(":", 1)[1] for c in means.index]
     ax.set_xticklabels(labels, rotation=45, ha="right", fontsize=8)
     if source_corpus and source_corpus in means.index:

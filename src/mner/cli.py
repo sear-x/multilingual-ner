@@ -120,6 +120,23 @@ def report_main(argv: list[str] | None = None) -> None:
         "Multilingual training vs English-only (XLM-R base)",
         "uner:en_ewt",
     )
+    label_fix = [
+        c
+        for c in (
+            "uner_en_xlmr-large_skipmark",
+            "uner_en_xlmr-large",
+            "uner_en_xlmr-base_skipmark",
+            "uner_en_xlmr-base",
+        )
+        if c in configs
+    ]
+    plot_transfer(
+        uner,
+        label_fix,
+        out / "fig_uner_label_fix.png",
+        'English-only XLM-R: label on the first subword vs on the first real subword ("_skipmark")',
+        "uner:en_ewt",
+    )
     wiki_en = [c for c in ("wikiann_en_xlmr-base", "wikiann_en_mbert") if c in configs]
     plot_transfer(
         wiki,

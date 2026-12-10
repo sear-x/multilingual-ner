@@ -15,7 +15,7 @@ matters because labelled data is expensive and most languages have very little o
 
 ## Results at a glance
 
-22 training runs on a Colab L4 GPU; strict entity F1 × 100. Full write-up with figures:
+29 training runs on Colab L4 GPUs; strict entity F1 × 100. Full write-up with figures:
 [`docs/REPORT.md`](docs/REPORT.md). Every number traces to `results/<run>/metrics.json`.
 
 | Setup (UNER, gold labels) | English test | Mean over 16 non-English test sets |
@@ -23,9 +23,10 @@ matters because labelled data is expensive and most languages have very little o
 | mBERT, trained on English only | 81.3 ± 0.8 | 78.3 |
 | XLM-R base, trained on English only | 83.3 ± 0.2 | 72.5 |
 | XLM-R large, trained on English only (1 seed) | 84.5 | 70.8 |
+| XLM-R large, English only, **label fix** (1 seed) | **86.9** | 82.2 |
 | **XLM-R base, trained on 8 languages** | 83.8 ± 0.4 | **86.5** |
 
-![Trained on English only, tested on every UNER treebank](docs/fig_uner_zero_shot.png)
+![English-only XLM-R with and without the label fix](docs/fig_uner_label_fix.png)
 
 **Findings**
 1. **English-only training transfers well to European languages**, usually within a few points of
@@ -34,9 +35,13 @@ matters because labelled data is expensive and most languages have very little o
 2. **XLM-R falls apart on Chinese when trained on English only** (39 vs 69 for mBERT), and the
    cause is in the tokenizer. In 86% of Chinese words, XLM-R's first token is an empty "new word"
    marker. That empty token is the one the label is attached to. In English this happens to only 9%
-   of words, so the model rarely learns from it. Without Chinese, XLM-R large is the best model.
+   of words, so the model rarely learns from it. **Moving the label to the first real piece fixes
+   most of it**: Chinese rises from 15–21 to 72–80 for XLM-R large, and from 38–45 to 65–75 for
+   XLM-R base. Other languages stay unchanged on average. With the fix, XLM-R large is the best
+   English-only model, Chinese included.
 3. **A little in-language data beats a bigger model.** XLM-R base trained on 8 languages averages
-   86.5 on non-English sets. The 3× larger English-only XLM-R large averages 70.8. Even languages
+   86.5 on non-English sets. The 3× larger English-only XLM-R large averages 82.2, even with the
+   label fix. Languages
    that are still unseen, like German and Russian, improve by 2–5 points.
 4. **The original Hindi result holds up.** Re-run with dev-based selection and 3 seeds, mBERT on
    Hindi WikiAnn scores 91.2 ± 0.1, against 91.3 in v1. English-only transfer to Hindi reaches
@@ -49,6 +54,7 @@ matters because labelled data is expensive and most languages have very little o
 | `uner_en_{mbert, xlmr-base, xlmr-large}` | English (UNER EWT) | 18 UNER test sets, 12 languages | How far does English-only training transfer, and does a bigger or better-pretrained encoder transfer further? |
 | `uner_multi_xlmr-base` | 8 languages pooled | same 18 test sets | How much does a little in-language data help, including for languages still unseen? |
 | `wikiann_en_{mbert, xlmr-base}` | English WikiAnn | WikiAnn in 16 languages, incl. Arabic, Hindi, Japanese, Swahili | Breadth: does the pattern hold for distant scripts? |
+| `*_skipmark` (XLM-R, English only) | as above | as above | Does labelling the first real subword, not a bare "▁", fix Chinese? |
 | `wikiann_hi_{mbert, xlmr-base}` | Hindi WikiAnn | Hindi WikiAnn | The original v1 setup, re-run properly, as an in-language reference point. |
 
 Every base-size experiment runs with **3 seeds** and is reported as mean ± standard deviation.

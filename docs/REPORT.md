@@ -17,7 +17,8 @@ change that?
 - **Data:** UNER v1 (gold) as the main benchmark; WikiAnn (silver) for 16-language breadth.
 - **Protocol:** best epoch picked on dev; each test set scored once; strict entity-level F1; 3
   seeds for base models (mean ± std); XLM-R large is one seed (42) because of GPU budget.
-- **Compute:** 22 runs on one Colab NVIDIA L4, about 5.8 GPU-hours of training in total.
+- **Compute:** 29 runs on Colab NVIDIA L4s: 22 in the main batch and 7 in the follow-up of
+  §3.1b. That's about 7.2 GPU-hours of training in total.
 - **Configs:** `configs/*.yaml`. Training details are stored in every `metrics.json`.
 
 ## 3. Results
@@ -50,8 +51,39 @@ against 6% for mBERT. WikiAnn shows the same pattern for Chinese and Japanese (�
 cross-lingual benchmarks also report XLM-R behind mBERT on these languages. Once Chinese training
 data is included (§3.2), the gap disappears: 87.6 on zh_gsd.
 
-A likely fix is to put the label on the first subword that is not a bare `▁`. This has **not**
-been tested here, and it is the obvious next experiment.
+### 3.1b Testing the fix: label the first *real* subword
+
+**The fix.** When a word's first subword is a bare `▁`, put the label on the next subword instead
+(`label_subword: skip_marker` in `mner.align`). The input text and tokens are unchanged, and so is
+every other setting. Only the position that carries the label moves. The setting is saved with the
+model, so prediction reads the label from the same position it was trained on. mBERT is unaffected
+by design.
+
+![Default vs skip-marker labelling, English-only XLM-R](fig_uner_label_fix.png)
+
+| Trained on English, model | English (EWT) | Chinese (gsd / gsdsimp / pud) | mean over 16 non-English sets | same, without Chinese |
+|---|---|---|---|---|
+| XLM-R base, first subword | 83.3 ± 0.2 | 39.2 / 38.1 / 44.6 | 72.5 | 79.8 |
+| XLM-R base, **skip marker** | 82.7 ± 0.7 | **64.8 / 64.8 / 74.8** | **77.2** | 79.3 |
+| XLM-R large, first subword (1 seed) | 84.5 | 15.0 / 12.5 / 21.4 | 70.8 | 83.4 |
+| XLM-R large, **skip marker** (1 seed) | 86.9 | **72.2 / 72.2 / 79.9** | **82.2** | 83.9 |
+| mBERT (reference) | 81.3 ± 0.8 | 69.4 / 69.2 / 77.3 | 78.3 | 79.8 |
+
+- **The hypothesis holds.** Chinese F1 rises by 26–30 points for XLM-R base and 57–60 points for
+  XLM-R large, while the non-Chinese average stays within half a point. XLM-R large is now the
+  best English-only model overall, including on Chinese, where it overtakes mBERT.
+- XLM-R base still trails mBERT on Chinese by 3–5 points. Its seed std on Chinese is also high
+  (3–5 points), so the fix makes learning this case possible but not yet stable.
+- **On WikiAnn the gain is small:** Chinese 26.1 → 31.8, Japanese 20.1 → 23.7, mean over 15
+  non-English sets 59.2 → 60.1. WikiAnn Chinese and Japanese are split into single characters, so
+  the model still sees a `▁` before every character. That input is unlike anything in pretraining,
+  and moving the label does not change it. This explanation was not tested separately.
+- Cebuano drops about 5 points for both sizes. Cebuano has the smallest test set, and seed std
+  there is around 6, so this is within noise.
+
+This is why the subword-labelling convention matters. *First subword* is the textbook choice,
+and it silently assumes every word starts with a piece that carries content. For SentencePiece
+models on text without spaces, that assumption breaks.
 
 ### 3.2 Does in-language data help? (multilingual vs English-only)
 
@@ -114,6 +146,8 @@ entity word.
 | mBERT (English) | −0.42 |
 | XLM-R base (English) | −0.40 |
 | XLM-R large (English) | −0.62 |
+| XLM-R base (English), skip-marker labels | −0.31 |
+| XLM-R large (English), skip-marker labels | −0.54 |
 | XLM-R base (8 languages) | +0.09 |
 
 For English-only models, languages whose words get chopped into more pieces transfer worse. The
@@ -133,8 +167,9 @@ the same language, this is descriptive, not a significance claim.
   checkable cause.
 
 **Didn't / open**
-- First-subword labelling is not neutral across tokenizers. It quietly hurts XLM-R on scripts
-  written without spaces. The fix suggested in §3.1 is untested.
+- First-subword labelling is not neutral across tokenizers. It quietly hurt XLM-R on Chinese
+  until the fix in §3.1b. Even with the fix, XLM-R base is still 3–5 points behind mBERT on
+  Chinese, and WikiAnn Chinese and Japanese barely improve.
 - XLM-R large was run with one seed only, so its per-language numbers have no error bars.
 - No test of Indic languages beyond Hindi, by design (out of scope for this version).
 
